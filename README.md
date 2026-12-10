@@ -33,7 +33,23 @@ Create Embeddings
 python embed_movies.py
 ```
 
+Test Retrieval
+```
+python retrieval.py
+```
+
+# Test Scripts
+
 Inspect numpy data
 ```
 python test_data.py
 ```
+
+Most similar movies based on embeddings
+```
+python test_similarity.py
+```
+
+# To Improve
+
+Improve Retrieval, works well with concrete concepts but struggles with abstract concepts.
