@@ -33,10 +33,17 @@ Create Embeddings
 python embed_movies.py
 ```
 
-Test Retrieval
+Test Retrieval based on Semantic Similarity
 ```
 python retrieval.py
 ```
+
+Run program
+```
+python main.py
+```
+
+To end program enter `exit`
 
 # Test Scripts
 
@@ -53,3 +60,5 @@ python test_similarity.py
 # To Improve
 
 Improve Retrieval, works well with concrete concepts but struggles with abstract concepts.
+
+Need to test main program more. Consider using Instruction Aware Retrieval or have LLM generate statement to use for semantic search retrieval instead of taking entire user statement.
