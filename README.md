@@ -4,7 +4,7 @@
 
 Donwload movie dataset `tmdb_5000_movies.csv`
 
-https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata
+https://huggingface.co/datasets/adeel10/tmdb-movies/tree/main
 
 Install Ollama:
 
