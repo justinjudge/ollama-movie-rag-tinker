@@ -2,6 +2,10 @@
 
 # Prerequisites
 
+Donwload movie dataset `tmdb_5000_movies.csv`
+
+https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata
+
 Install Ollama:
 
 https://docs.ollama.com/quickstart#run-a-model-locally
