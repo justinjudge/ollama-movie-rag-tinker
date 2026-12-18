@@ -32,10 +32,22 @@ def search_movies(query, top_k=10):
 
 if __name__ == "__main__":
 
-    results = search_movies("Dark depressing gangster movies")
+    queries = [
+        "Dark depressing gangster movies",
+        "Space exploration and alien civilizations",
+        "Psychological thrillers with plot twists",
+        "Sad romantic movies about heartbreak",
+        "Funny lighthearted animated movies",
+        "Movies about artificial intelligence and robots"
+    ]
 
-    print(results[[
-        "title",
-        "genres",
-        "similarity"
-    ]].to_string(index=False))
+    for query in queries:
+        print(f"\nQuery: {query}")
+
+        results = search_movies(query, top_k=5)
+
+        print(results[[
+            "title",
+            "genres",
+            "similarity"
+        ]].to_string(index=False))
