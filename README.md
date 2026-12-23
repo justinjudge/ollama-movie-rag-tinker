@@ -1,178 +1,157 @@
 # ollama movie rag tinker
+A locally run movie recommender using RAG, work-in-progress.
 
-# Prerequisites
+- **Embedding model:** `qwen3-embedding:0.6b`
+- **LLM:** `qwen3:8b`
+- **Libraries:** pandas, NumPy, Ollama
+- **Data:** TMDB 5000 movies (4,803 movies currently not using the API, just from a csv)
 
-Donwload movie dataset `tmdb_5000_movies.csv`
+## Setup
 
-https://huggingface.co/datasets/adeel10/tmdb-movies/tree/main
+1. Download `tmdb_5000_movies.csv` from [Hugging Face](https://huggingface.co/datasets/adeel10/tmdb-movies/tree/main).
+2. [Install Ollama](https://docs.ollama.com/quickstart#run-a-model-locally)
+3. Download models:
 
-Install Ollama:
+    ```bash
+    ollanm pull qwen3:8b
+    ollama pull qwen3-embedding:0.6b
+    ```
 
-https://docs.ollama.com/quickstart#run-a-model-locally
+4. Install Python libraries:
 
-Download models:
-```
-ollanm pull qwen3:8b
-ollama pull qwen3-embedding:0.6b
-```
+    ```bash
+    pip install ollama pandas numpy
+    ```
 
-Install python library:
-```
-pip install ollama
-pip install pandas
-pip install numpy
-```
+## Usage
 
-TODO: Create requirements.txt for ease
-
-# Run
-
-Handle Preprocessing
-```
-python preprocess.py
-```
-
-Create Embeddings
-```
-python embed_movies.py
+```bash
+python preprocess.py    # clean the dataset
+python embed_movies.py  # create embeddings
+python retrieval.py     # test semantic retrieval
+python main.py          # run the recommender (type "exit" to quit)
 ```
 
-Test Retrieval based on Semantic Similarity
+Other Scripts:
+
+| Script | Purpose |
+| --- | --- |
+| `analyze_dataset.py` | Profile the dataset, includes attempt to search for sad romantic movies in the dataset |
+| `try_qwen_instruction.py` | Compare retrieval with and without a query instruction |
+| `test_data.py` | Inspect the stored NumPy embeddings |
+| `test_similarity.py` | Find the movies most similar to a given movie |
+
+## The problem
+
+Retrieval works well when the query names a concrete subject:
+
+- **"Movies about artificial intelligence and robots"** returns *Automata*, *I, Robot*, *Ex Machina*, *Chappie* and *A.I. Artificial Intelligence*. All five fit.
+- **"Space exploration and alien civilizations"** returns *Independence Day: Resurgence*, *Earth to Echo*, *Stargate: The Ark of Truth*, *Lost in Space* and *Aliens*. All fit.
+
+It struggles when the query depends on tone. These were the original top five **"Sad romantic movies about heartbreak"**:
+
+| Movie | Similarity | Fit (from reading about each, not watching) |
+|---|---|---|
+| America's Sweethearts | 0.521 | Weak: a light romantic comedy |
+| Not Easily Broken | 0.497 | Weak: seems relatively light |
+| Trust the Man | 0.493 | Weak: nothing particularly sad |
+| Lovely, Still | 0.492 | Partial: reportedly a bittersweet, heartbreaking ending |
+| Yes | 0.489 | Partial: bittersweet more than heartbreaking |
+
+19 of the top 20 results were tagged Romance, so the genre came through far better than the sadness. "Dark depressing gangster movies" shows a similar pattern: crime films come back but the mood seems to count for less thant the subject.
+
+## Dataset analysis
+
+### Missing values
+
+| Field | Missing | Share |
+|---|---|---|
+| Title | 0 | 0.0% |
+| Genres | 28 | 0.6% |
+| Keywords | 412 | 8.6% |
+| Overview | 3 | 0.1% |
+| Tagline | 844 | 17.6% |
+
+Genre coverage is broad. Sport, Musical and Biography are not among the genres, which shouldn't be a problem for this.
+
+### Are there sad romantic movies in this dataset?
+
+Yes there are, so a lack of relevant movies isn't the main explanation for the weak results.
+
+- 894 movies (18.6%) are tagged Romance, and 75 of them have no keywords.
+- Through searching the dataset I was able to find sad romantic movies such as: *Brokeback Mountain*, *Eternal Sunshine of the Spotless Mind*, *The Bridges of Madison County*
+
+So, simply not containing sad romantic movies in the dataset is not the problem.
+
+## Experiment: query instruction
+
+Qwen3 embedding models accept a task instruction on the query (not on the movie text), so movies don't need re-embedding.
+
+```text
+Instruct: Given a movie request, retrieve movies that match its themes and emotional tone
+Query:Sad romantic movies about heartbreak
 ```
-python retrieval.py
-```
 
-Run program
-```
-python main.py
-```
+| Metric | Baseline | With instruction |
+|---|---|---|
+| Relevant movies in top 20 | 4 of 15 | 5 of 15 |
+| Relevant movies in top 50 | 6 of 15 | 9 of 15 |
+| Median rank | 200 | 37 |
 
-To end program enter `exit`
+| Movie | Baseline rank | Instruction rank |
+|---|---|---|
+| Two Lovers | 12 | 1 |
+| The Best of Me | 7 | 8 |
+| Blue Valentine | 49 | 10 |
+| Random Hearts | 14 | 11 |
+| P.S. I Love You | 113 | 17 |
+| Poetic Justice | 10 | 23 |
+| Brokeback Mountain | 29 | 30 |
+| A Walk to Remember | 205 | 37 |
+| Eternal Sunshine of the Spotless Mind | 471 | 46 |
+| Closer | 200 | 118 |
+| Her | 850 | 177 |
+| Revolutionary Road | 222 | 197 |
+| Leaving Las Vegas | 217 | 298 |
+| 2046 | 282 | 446 |
+| The Bridges of Madison County | 416 | 588 |
 
-# Test Scripts
+Seems like an overall gain.
 
-Inspect embeddings from numpy file
-```
-python test_data.py
-```
+## Metadata inspection
 
-Most similar movies based on embeddings
-```
-python test_similarity.py
-```
+The text of three low-ranked movies shows why they are hard to find:
 
-# Initial Version Analysis
+| Movie | What the text says |
+|---|---|
+| The Bridges of Madison County | Overview gives no hint of sadness. "Farewell" and "adultery" are buried among many keywords. |
+| 2046 | Has "break-up" and "lovesickness", mixed with "kung fu", "android" and "murder". |
+| Leaving Las Vegas | Clearly bleak, but reads more as a story about alcoholism than heartbreak. |
 
-Testing retrieval using `retrieval.py` with multiple different types of queries.
+The metadata describes subjects and events better than how a movie feels. The embedding model and the mixing of fields might also contribute.
 
-### Example 1:
-```
-Query: Movies about artificial intelligence and robots
-                       title                            genres  similarity
-                    Automata         Thriller, Science Fiction    0.543019
-                    I, Robot           Action, Science Fiction    0.527421
-                  Ex Machina            Drama, Science Fiction    0.524914
-                     Chappie    Crime, Action, Science Fiction    0.518721
-A.I. Artificial Intelligence Drama, Science Fiction, Adventure    0.509478
-```
-All five of these movies are fitting for the query, as in movies about AI and robots.
+## End-to-end RAG observations
 
-### Example 2:
-```
-Query: Space exploration and alien civilizations
-                       title                                    genres  similarity
-Independence Day: Resurgence        Action, Adventure, Science Fiction    0.527692
-               Earth to Echo        Family, Adventure, Science Fiction    0.523135
-  Stargate: The Ark of Truth                Adventure, Science Fiction    0.519303
-               Lost in Space        Adventure, Family, Science Fiction    0.502320
-                      Aliens Horror, Action, Thriller, Science Fiction    0.500023
-```
-The retrieved movies are fitting here as well. All of these moveis revolve around space explorations and aliens.
+Early runs of the full pipeline, without the instruction, one run per setting:
 
-### Example 3:
-```
-Query: Sad romantic movies about heartbreak
-                title                 genres  similarity
-America's Sweethearts        Comedy, Romance    0.520867
-    Not Easily Broken         Drama, Romance    0.497318
-        Trust the Man Comedy, Drama, Romance    0.493282
-        Lovely, Still         Drama, Romance    0.491843
-                  Yes         Drama, Romance    0.488929
-```
-This is where the retrieval falters, they are romance movies in terms of genre but they are not emotionally sad or heartbreaking.
+| K (movies given to the LLM) | Observation |
+|---|---|
+| 5 | Weak: too few candidates |
+| 15 | Good: the LLM picked better matches from the pool |
+| 30 | Good: broader coverage, including *Brokeback Mountain* |
+| 50 | Mixed: drifted toward ratings and general romance |
 
-I have not watched all of these movies, so I am going based on what I read about them online:
-- *America's Sweethearts* is romantic, yes, but it is a light and funny romantic comedy with no real heartbreak.
-- *Not Easily Broken* seems to be relatively light and not heartbreaking.
-- *Trust the Man* is a Comedy-Drama, with nothing particularly sad about it.
-- *Lovely, Still* is somewhat fitting, it allegedly has a bittersweet and heartbreaking ending.
-- *Yes* is also somewhat fitting, though sad and bittersweet rather than heartbreaking.
+These results are tentative:
 
-## Observations and Potential Improvements
+- Context-length might be a problem, and the 50 movies may have gone over. Needs to be checked.
+- There are also accuracy issues observed, such as conflicting rating numbers generated by the LLM. Needs to be checked.
 
-Retrieval works well with concrete concepts but struggles with more abstract concepts.
+## Next steps
 
-The problem likely stems from our dataset. We do include plot synopses and genres but these don't necessarily communicate the emotional atmosphere, feelings or tone of a movie. Incorporating reviews may help address this.
-
-I have a relatively small movie set right now, potentially lacking in variety.
-
-Consider Instruction-Aware Retrieval or having an LLM generate a statement to use for semantic search, rather than directly using the entire user's query.
-
-# Dataset Analysis
-
-Because there are issues with the relevance of the retrieval of movies from the dataset, I want to invesigate where the issue lies. Essentially two questions:
-
-Do we not have enough variety of movies? (As in did we simply not have sad romantic movies in the dataset?)
-
-And/Or
-
-Does the information the movies in the dataset not adequately describe the tone, feelings, atmosphere, etc. of the movies?
-
-## Checking Completeness of Dataset
-
-To run the script: `python analyze_dataset.py`
-
-Of the 4803 movies, the missing count for relevenat fields are:  
-Title: 0 (0.0%)  
-Genres: 28 (0.5%)  
-Keywords: 412 (8.6%)  
-Overview: 3 (0.0%)  
-Tagline: 844 (17.6%)  
-
-Overall, we have information for most movies.
-
-## Genre Distribution
-
-Unique Genres:
-
-Drama  
-Comedy  
-Thriller 
-Action  
-Romance  
-Adventure  
-Crime  
-Science Fiction  
-Horror  
-Family  
-Fantasy  
-Mystery  
-Animation  
-History  
-Music  
-War  
-Documentary  
-Western  
-Foreign  
-TV Movie  
-
-We have a fairly wide selection of general genres. The only Notable misssing genres I would maybe say are:  
-Sport  
-Musical  
-Biography  
-
-I don't think the selection of Genres is a particular problem at least not yet, and most movies have multiple genres listed.
-
-## Do any sad romantic movies exist in our dataset?
-
-TODO:
+- [ ] Add the query instruction to `retrieval.py` and `main.py`.
+- [ ] Try using reviews to get better emotional information.
+- [ ] If raw reviews don't help, try short LLM-written mood summaries of them.
+- [ ] Label the current top 20 and add more emotional test queries.
+- [ ] Check context size and `prompt_eval_count`, then rerun the K experiments.
+- [ ] Check correctness of information generated by LLM based on the dataset.
+- [ ] Add a `requirements.txt`.
