@@ -51,6 +51,8 @@ def recommend_movies(query):
         ]
     )
 
+    print("Prompt tokens:", response["prompt_eval_count"])
+
     return response["message"]["content"]
 
 

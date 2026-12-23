@@ -30,8 +30,6 @@ def search_movies(query, top_k=10):
     results = df.iloc[top_indices].copy()
     results["similarity"] = similarities[top_indices]
 
-    print("Prompt tokens:", response["prompt_eval_count"])
-
     return results
 
 if __name__ == "__main__":
