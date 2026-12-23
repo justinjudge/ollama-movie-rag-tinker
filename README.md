@@ -61,7 +61,7 @@ Most similar movies based on embeddings
 python test_similarity.py
 ```
 
-# Analysis
+# Initial Version Analysis
 
 Testing retrieval using `retrieval.py` with multiple different types of queries.
 
@@ -117,3 +117,62 @@ The problem likely stems from our dataset. We do include plot synopses and genre
 I have a relatively small movie set right now, potentially lacking in variety.
 
 Consider Instruction-Aware Retrieval or having an LLM generate a statement to use for semantic search, rather than directly using the entire user's query.
+
+# Dataset Analysis
+
+Because there are issues with the relevance of the retrieval of movies from the dataset, I want to invesigate where the issue lies. Essentially two questions:
+
+Do we not have enough variety of movies? (As in did we simply not have sad romantic movies in the dataset?)
+
+And/Or
+
+Does the information the movies in the dataset not adequately describe the tone, feelings, atmosphere, etc. of the movies?
+
+## Checking Completeness of Dataset
+
+To run the script: `python analyze_dataset.py`
+
+Of the 4803 movies, the missing count for relevenat fields are:  
+Title: 0 (0.0%)  
+Genres: 28 (0.5%)  
+Keywords: 412 (8.6%)  
+Overview: 3 (0.0%)  
+Tagline: 844 (17.6%)  
+
+Overall, we have information for most movies.
+
+## Genre Distribution
+
+Unique Genres:
+
+Drama  
+Comedy  
+Thriller 
+Action  
+Romance  
+Adventure  
+Crime  
+Science Fiction  
+Horror  
+Family  
+Fantasy  
+Mystery  
+Animation  
+History  
+Music  
+War  
+Documentary  
+Western  
+Foreign  
+TV Movie  
+
+We have a fairly wide selection of general genres. The only Notable misssing genres I would maybe say are:  
+Sport  
+Musical  
+Biography  
+
+I don't think the selection of Genres is a particular problem at least not yet, and most movies have multiple genres listed.
+
+## Do any sad romantic movies exist in our dataset?
+
+TODO:
