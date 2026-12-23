@@ -148,7 +148,7 @@ These results are tentative:
 
 ## Next steps
 
-- [ ] Add the query instruction to `retrieval.py` and `main.py`.
+- [x] Add the query instruction to `retrieval.py`
 - [ ] Try using reviews to get better emotional information.
 - [ ] If raw reviews don't help, try short LLM-written mood summaries of them.
 - [ ] Label the current top 20 and add more emotional test queries.

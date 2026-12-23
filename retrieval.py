@@ -9,10 +9,12 @@ embeddings = embeddings / np.linalg.norm(
     embeddings, axis=1, keepdims=True
 )
 
+TASK = "Given a movie request, retrieve movies that match its themes and emotional tone"
+
 def search_movies(query, top_k=10):
     response = ollama.embed(
         model = "qwen3-embedding:0.6b",
-        input  = query
+        input = f"Instruct: {TASK}\nQuery:{query}"
     )
 
     query_embedding = np.array(
@@ -27,6 +29,8 @@ def search_movies(query, top_k=10):
     
     results = df.iloc[top_indices].copy()
     results["similarity"] = similarities[top_indices]
+
+    print("Prompt tokens:", response["prompt_eval_count"])
 
     return results
 
